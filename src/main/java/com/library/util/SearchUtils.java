@@ -1,6 +1,7 @@
 package com.library.util;
 
 import com.library.model.Book;
+import com.library.model.Address;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -14,31 +15,27 @@ public class SearchUtils {
     // ===== DATA CLUMP =====
     // Ces 4 paramètres devraient être un objet Address
 
-    public static String formatAddress(String street, String city,
-                                       String postalCode, String country) {
-        return street + ", " + city + " " + postalCode + ", " + country;
+    public static String formatAddress(Address address) {
+        return address.getStreet() + ", " + address.getCity() + " " + address.getPostalCode() + ", " + address.getCountry();
     }
 
-    public static boolean isValidAddress(String street, String city,
-                                         String postalCode, String country) {
-        return street != null && !street.isEmpty()
-                && city != null && !city.isEmpty()
-                && postalCode != null && postalCode.matches("\\d{5}")
-                && country != null && !country.isEmpty();
+    public static boolean isValidAddress(Address address) {
+        return address.getStreet() != null && !address.getStreet().isEmpty()
+                && address.getCity() != null && !address.getCity().isEmpty()
+                && address.getPostalCode() != null && address.getPostalCode().matches("\\d{5}")
+                && address.getCountry() != null && !address.getCountry().isEmpty();
     }
 
-    public static String getAddressRegion(String street, String city,
-                                          String postalCode, String country) {
-        if ("CA".equals(country)) {
-            return "Canada - " + (postalCode.startsWith("H") ? "Québec" : "Autre");
+    public static String getAddressRegion(Address address) {
+        if ("CA".equals(address.getCountry())) {
+            return "Canada - " + (address.getPostalCode().startsWith("H") ? "Québec" : "Autre");
         }
-        return country + " - " + city;
+        return address.getCountry() + " - " + address.getCity();
     }
 
-    public static double calculateDeliveryFee(String street, String city,
-                                              String postalCode, String country) {
-        if ("CA".equals(country)) return 5.99;
-        if ("US".equals(country)) return 12.99;
+    public static double calculateDeliveryFee(Address address) {
+        if ("CA".equals(address.getCountry())) return 5.99;
+        if ("US".equals(address.getCountry())) return 12.99;
         return 25.99;
     }
 

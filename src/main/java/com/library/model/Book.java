@@ -33,4 +33,18 @@ public class Book {
     public void setStock(int stock) { this.stock = stock; }
     public String getType() { return type; }
     public void setType(String type) { this.type = type; }
+    public String getSummary() {
+        String status = stock > 0 ? "Disponible" : "Indisponible";
+        double discountedPrice = price * 0.9;
+
+        return "[" + id + "] "
+                + title.toUpperCase()
+                + " par " + author
+                + " (" + year + ")"
+                + " — " + genre
+                + " | " + publisher
+                + " | Stock: " + stock
+                + " | Prix: " + price + "$ (remisé: " + discountedPrice + "$)"
+                + " | " + status;
+    }
 }
