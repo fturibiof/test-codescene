@@ -23,9 +23,7 @@ public class LibraryManager {
     private Map<String, Integer> memberLoanCount = new HashMap<>();
     private Map<String, Double> loanFines = new HashMap<>();
 
-    // DEAD CODE — attribut ajouté "pour la v2", jamais utilisé
-    private String librarySlogan = "Savoir, c'est pouvoir";
-    private Date lastBackupDate;
+    // DEAD CODE removed: librarySlogan, lastBackupDate
 
     public void addBook(Book book) { books.add(book); }
     public void addMember(Member member) { members.add(member); }
@@ -35,25 +33,13 @@ public class LibraryManager {
                               String bookTitle, String bookAuthor,
                               int loanDurationDays) {
 
-        if (memberId == null || memberId.trim().isEmpty()) {
-            return "ERROR: memberId invalide";
+        Book book;
+        try {
+            validate(memberId, members, Member::getId, "ERROR: memberId invalide", "ERROR: membre introuvable", m -> memberBlacklist.getOrDefault(memberId, false), "ERROR: membre blacklisté");
+            book = validate(bookId, books, Book::getId, "ERROR: bookId invalide", "ERROR: livre introuvable", b -> b.getStock() <= 0, "ERROR: livre indisponible");
+        } catch (ValidationException e) {
+            return e.getMessage();
         }
-        Member member = members.stream()
-                .filter(m -> m.getId().equals(memberId))
-                .findFirst().orElse(null);
-        if (member == null) return "ERROR: membre introuvable";
-        if (memberBlacklist.getOrDefault(memberId, false)) {
-            return "ERROR: membre blacklisté";
-        }
-
-        if (bookId == null || bookId.trim().isEmpty()) {
-            return "ERROR: bookId invalide";
-        }
-        Book book = books.stream()
-                .filter(b -> b.getId().equals(bookId))
-                .findFirst().orElse(null);
-        if (book == null) return "ERROR: livre introuvable";
-        if (book.getStock() <= 0) return "ERROR: livre indisponible";
 
         int currentLoans = memberLoanCount.getOrDefault(memberId, 0);
         if (currentLoans >= MAX_LOANS_PER_MEMBER) {
@@ -90,21 +76,13 @@ public class LibraryManager {
     }
 
     public String processReturn(String memberId, String bookId, String loanId) {
-        if (memberId == null || memberId.trim().isEmpty()) {
-            return "ERROR: memberId invalide";
+        Book book;
+        try {
+            validate(memberId, members, Member::getId, "ERROR: memberId invalide", "ERROR: membre introuvable", null, null);
+            book = validate(bookId, books, Book::getId, "ERROR: bookId invalide", "ERROR: livre introuvable", null, null);
+        } catch (ValidationException e) {
+            return e.getMessage();
         }
-        Member member = members.stream()
-                .filter(m -> m.getId().equals(memberId))
-                .findFirst().orElse(null);
-        if (member == null) return "ERROR: membre introuvable";
-
-        if (bookId == null || bookId.trim().isEmpty()) {
-            return "ERROR: bookId invalide";
-        }
-        Book book = books.stream()
-                .filter(b -> b.getId().equals(bookId))
-                .findFirst().orElse(null);
-        if (book == null) return "ERROR: livre introuvable";
 
         Loan loan = loans.stream()
                 .filter(l -> l.getId().equals(loanId))
@@ -132,15 +110,10 @@ public class LibraryManager {
     }
 
     public String renewLoan(String memberId, String bookId, String loanId) {
-        if (memberId == null || memberId.trim().isEmpty()) {
-            return "ERROR: memberId invalide";
-        }
-        Member member = members.stream()
-                .filter(m -> m.getId().equals(memberId))
-                .findFirst().orElse(null);
-        if (member == null) return "ERROR: membre introuvable";
-        if (memberBlacklist.getOrDefault(memberId, false)) {
-            return "ERROR: membre blacklisté";
+        try {
+            validate(memberId, members, Member::getId, "ERROR: memberId invalide", "ERROR: membre introuvable", m -> memberBlacklist.getOrDefault(memberId, false), "ERROR: membre blacklisté");
+        } catch (ValidationException e) {
+            return e.getMessage();
         }
 
         Loan loan = loans.stream()
@@ -159,31 +132,19 @@ public class LibraryManager {
         memberBlacklist.put(memberId, true);
     }
 
-    // =========================================================
-    // DEAD CODE — jamais appelé depuis l'intégration en prod
-    // =========================================================
-
-    /** @deprecated remplacée par EmailService — jamais supprimée */
-    public void sendWelcomeEmail(String email, String name) {
-        System.out.println("Welcome " + name + "! Email: " + email);
+    private <T> T validate(String id, List<T> list, java.util.function.Function<T, String> idExtractor, String emptyErr, String notFoundErr, java.util.function.Predicate<T> condition, String condErr) throws ValidationException {
+        if (id == null || id.trim().isEmpty()) throw new ValidationException(emptyErr);
+        T item = list.stream().filter(x -> idExtractor.apply(x).equals(id)).findFirst().orElse(null);
+        if (item == null) throw new ValidationException(notFoundErr);
+        if (condition != null && condition.test(item)) throw new ValidationException(condErr);
+        return item;
     }
 
-    /** @deprecated jamais intégré au workflow principal */
-    public double calculateMemberScore(String memberId) {
-        int count = memberLoanCount.getOrDefault(memberId, 0);
-        double fines = loanFines.values().stream().mapToDouble(Double::doubleValue).sum();
-        return count * 10.0 - fines;
-    }
-
-    /** @deprecated migration PostgreSQL annulée */
-    public void exportToCSV(String filename) {
-        System.out.println("Exporting to " + filename + "...");
-        for (Book b : books) {
-            System.out.println(b.getId() + "," + b.getTitle() + "," + b.getAuthor());
+    private static class ValidationException extends Exception {
+        public ValidationException(String message) {
+            super(message);
         }
     }
-
-    public String getLibrarySlogan() { return librarySlogan; }
 
     public List<Book> getBooks() { return books; }
     public List<Member> getMembers() { return members; }
