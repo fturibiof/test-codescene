@@ -35,8 +35,8 @@ public class LibraryManager {
 
         Book book;
         try {
-            getValidatedMember(memberId, true);
-            book = getValidatedBook(bookId, true);
+            validate(memberId, members, Member::getId, "ERROR: memberId invalide", "ERROR: membre introuvable", m -> memberBlacklist.getOrDefault(memberId, false), "ERROR: membre blacklisté");
+            book = validate(bookId, books, Book::getId, "ERROR: bookId invalide", "ERROR: livre introuvable", b -> b.getStock() <= 0, "ERROR: livre indisponible");
         } catch (ValidationException e) {
             return e.getMessage();
         }
@@ -78,8 +78,8 @@ public class LibraryManager {
     public String processReturn(String memberId, String bookId, String loanId) {
         Book book;
         try {
-            getValidatedMember(memberId, false);
-            book = getValidatedBook(bookId, false);
+            validate(memberId, members, Member::getId, "ERROR: memberId invalide", "ERROR: membre introuvable", null, null);
+            book = validate(bookId, books, Book::getId, "ERROR: bookId invalide", "ERROR: livre introuvable", null, null);
         } catch (ValidationException e) {
             return e.getMessage();
         }
@@ -111,7 +111,7 @@ public class LibraryManager {
 
     public String renewLoan(String memberId, String bookId, String loanId) {
         try {
-            getValidatedMember(memberId, true);
+            validate(memberId, members, Member::getId, "ERROR: memberId invalide", "ERROR: membre introuvable", m -> memberBlacklist.getOrDefault(memberId, false), "ERROR: membre blacklisté");
         } catch (ValidationException e) {
             return e.getMessage();
         }
@@ -132,32 +132,12 @@ public class LibraryManager {
         memberBlacklist.put(memberId, true);
     }
 
-    private Member getValidatedMember(String memberId, boolean checkBlacklist) throws ValidationException {
-        if (memberId == null || memberId.trim().isEmpty()) {
-            throw new ValidationException("ERROR: memberId invalide");
-        }
-        Member member = members.stream()
-                .filter(m -> m.getId().equals(memberId))
-                .findFirst().orElse(null);
-        if (member == null) throw new ValidationException("ERROR: membre introuvable");
-        if (checkBlacklist && memberBlacklist.getOrDefault(memberId, false)) {
-            throw new ValidationException("ERROR: membre blacklisté");
-        }
-        return member;
-    }
-
-    private Book getValidatedBook(String bookId, boolean checkStock) throws ValidationException {
-        if (bookId == null || bookId.trim().isEmpty()) {
-            throw new ValidationException("ERROR: bookId invalide");
-        }
-        Book book = books.stream()
-                .filter(b -> b.getId().equals(bookId))
-                .findFirst().orElse(null);
-        if (book == null) throw new ValidationException("ERROR: livre introuvable");
-        if (checkStock && book.getStock() <= 0) {
-            throw new ValidationException("ERROR: livre indisponible");
-        }
-        return book;
+    private <T> T validate(String id, List<T> list, java.util.function.Function<T, String> idExtractor, String emptyErr, String notFoundErr, java.util.function.Predicate<T> condition, String condErr) throws ValidationException {
+        if (id == null || id.trim().isEmpty()) throw new ValidationException(emptyErr);
+        T item = list.stream().filter(x -> idExtractor.apply(x).equals(id)).findFirst().orElse(null);
+        if (item == null) throw new ValidationException(notFoundErr);
+        if (condition != null && condition.test(item)) throw new ValidationException(condErr);
+        return item;
     }
 
     private static class ValidationException extends Exception {
