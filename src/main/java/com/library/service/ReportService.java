@@ -19,30 +19,14 @@ public class ReportService {
      * FEATURE ENVY — devrait être Book.getSummary()
      */
     public String formatBookInfo(Book book) {
-        String status = book.getStock() > 0 ? "Disponible" : "Indisponible";
-        double discountedPrice = book.getPrice() * 0.9;
-
-        return "[" + book.getId() + "] "
-                + book.getTitle().toUpperCase()
-                + " par " + book.getAuthor()
-                + " (" + book.getYear() + ")"
-                + " — " + book.getGenre()
-                + " | " + book.getPublisher()
-                + " | Stock: " + book.getStock()
-                + " | Prix: " + book.getPrice() + "$ (remisé: " + discountedPrice + "$)"
-                + " | " + status;
+        return book.getSummary();
     }
 
     /**
      * FEATURE ENVY — devrait être Member.isEligibleForPromotion()
      */
     public boolean isMemberEligibleForPromotion(Member member) {
-        if (!member.isActive()) return false;
-        if (member.getLoanCount() < 10) return false;
-        if (member.getFineBalance() > 0) return false;
-        if (member.getMembershipYears() < 1) return false;
-        String email = member.getEmail();
-        return email != null && email.contains("@") && !email.endsWith("@spam.com");
+        return member.isEligibleForPromotion();
     }
 
     /**

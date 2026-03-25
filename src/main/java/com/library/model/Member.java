@@ -33,4 +33,11 @@ public class Member {
     public void setFineBalance(double fineBalance) { this.fineBalance = fineBalance; }
     public int getMembershipYears() { return membershipYears; }
     public void setMembershipYears(int years) { this.membershipYears = years; }
+        public boolean isEligibleForPromotion() {
+        if (!this.active) return false;
+        if (this.loanCount < 10) return false;
+        if (this.fineBalance > 0) return false;
+        if (this.membershipYears < 1) return false;
+        return this.email != null && this.email.contains("@") && !this.email.endsWith("@spam.com");
+    }
 }
